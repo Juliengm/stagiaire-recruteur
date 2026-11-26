@@ -131,11 +131,13 @@ Les sauvegardes contiennent des données personnelles : ne jamais les mettre dan
 ## 7. Mises à jour
 
 ```bash
-cd ~/stagiaire-recruteur && git pull && dc up -d --build
+cd ~/stagiaire-recruteur && git pull && dc up -d --build && docker builder prune -af && docker image prune -f
 ```
 
-Les migrations Alembic passent automatiquement (service `migrate`). Nettoyer de temps en temps les
-anciennes images : `docker image prune -f`.
+Les migrations Alembic passent automatiquement (service `migrate`). Les deux `prune` ne sont pas
+facultatifs : chaque `--build` laisse son cache de construction sur le VPS (16 Go accumulés,
+disque à 67 %, relevé du 2026-11-26), et les anciennes images restent sinon. Ils ne touchent ni
+aux conteneurs en marche ni aux volumes ; seule la construction suivante est plus lente.
 
 Si « lancer maintenant » répond `Could not find Pipeline …` après une mise à jour, l'interface
 Dagster n'a pas rechargé le code : `dc restart dagster-webserver dagster-daemon`.
