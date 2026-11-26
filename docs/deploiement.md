@@ -140,6 +140,24 @@ anciennes images : `docker image prune -f`.
 Si « lancer maintenant » répond `Could not find Pipeline …` après une mise à jour, l'interface
 Dagster n'a pas rechargé le code : `dc restart dagster-webserver dagster-daemon`.
 
+## 8. Autres services relayés par ce nginx
+
+Le VPS héberge aussi l'Invoice Ninja de Gamosgraph (`gamosgraph/infra/invoiceninja/`, dans
+`~/invoiceninja`). Comme ce nginx est le seul à tenir 80/443, il le relaie :
+
+- réseau Docker externe `edge`, partagé (`docker network create edge`, une fois, **avant**
+  `dc up`) ;
+- `EXTRA_SITES_DIR` dans `.env` : dossier des hôtes virtuels supplémentaires, inclus à la fin
+  de `default.conf` (par défaut `web/prod/extra-sites/`, vide) ;
+- chaque hôte a son certificat, obtenu avec le service `certbot` d'ici (§4, avec `-d <hôte>`)
+  **avant** de déposer son `.conf` : un certificat manquant empêche nginx de démarrer, et ce
+  site tombe avec. Après un dépôt : `dc exec web nginx -t && dc exec web nginx -s reload`.
+
+`certbot renew` renouvelle tous les certificats, et le rechargement toutes les 6 h les prend.
+
+Mémoire : Invoice Ninja est plafonné à ~1,8 Go au total (voir son README), à côté des 3 Go de
+`dagster-code`. Surveiller le swap pendant les traitements.
+
 ## Mémoire
 
 Limites par conteneur dans `docker-compose.prod.yml` ; `dagster-code` a la plus grosse (3 Go) car

@@ -68,3 +68,6 @@ server {
         try_files $uri $uri/ /index.html;
     }
 }
+
+# Autres services du VPS relayés par ce nginx (un fichier .conf par hôte) : voir docs/deploiement.md §8.
+include /etc/nginx/extra-sites/*.conf;

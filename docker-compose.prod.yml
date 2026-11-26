@@ -36,6 +36,10 @@ services:
       - ./web/prod/90-reload.sh:/docker-entrypoint.d/90-reload.sh:ro
       - letsencrypt:/etc/letsencrypt:ro
       - certbot_www:/var/www/certbot:ro
+      # hôtes virtuels d'autres services du VPS (ex. Invoice Ninja de Gamosgraph), inclus en fin
+      # de default.conf ; dossier vide par défaut. Voir docs/deploiement.md §8.
+      - ${EXTRA_SITES_DIR:-./web/prod/extra-sites}:/etc/nginx/extra-sites:ro
+    networks: [default, edge]
 
   # renouvelle les certificats (le premier s'obtient à la main, voir docs/deploiement.md)
   certbot:
@@ -60,6 +64,12 @@ services:
       - ./docker/backup.sh:/backup.sh:ro
     entrypoint: [/bin/sh, /backup.sh]
     depends_on: {migrate: {condition: service_completed_successfully}}  # sinon 1er dump vide
+
+networks:
+  # réseau partagé avec les autres services relayés par ce nginx ; à créer une fois sur le VPS :
+  # docker network create edge
+  edge:
+    external: true
 
 volumes:
   letsencrypt:
