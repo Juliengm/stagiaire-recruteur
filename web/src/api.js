@@ -32,6 +32,7 @@ export const api = {
 export const STATUSES = {
   new: 'nouvelle', interesting: 'intéressante', applied: 'candidature envoyée',
   ghosted: 'sans réponse', ignored: 'écartée', rejected: 'refusée', interview: 'entretien',
+  prospect: 'prospect Gamosgraph',
 }
 export const DRAFT_STATUSES = {
   draft: 'à relire', deposited: 'dans Gmail', sent: 'envoyée', discarded: 'abandonnée',

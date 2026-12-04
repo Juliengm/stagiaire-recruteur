@@ -19,7 +19,7 @@ COLUMNS = {
 STATUS_FR = {
     "à contacter": "interesting", "envoyé": "applied", "relancé": "applied",
     "entretien": "interview", "refusé": "rejected", "sans réponse": "ghosted",
-    "abandonné": "ignored",
+    "abandonné": "ignored", "prospect": "prospect",
 }
 
 

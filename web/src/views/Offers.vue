@@ -6,7 +6,8 @@ import { api, REGIONS, STATUSES } from '../api.js'
 const router = useRouter()
 
 // touche -> statut (e = entretien)
-const KEYS = { n: 'new', i: 'interesting', a: 'applied', g: 'ghosted', x: 'ignored', r: 'rejected', e: 'interview' }
+const KEYS = { n: 'new', i: 'interesting', a: 'applied', g: 'ghosted', x: 'ignored', r: 'rejected', e: 'interview',
+  p: 'prospect' }
 
 const filters = ref({ status: 'new', region: '', min_score: '', q: '', include_expired: false })
 const offers = ref([])
@@ -110,7 +111,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   </div>
   <p class="hint">
     <kbd>j</kbd>/<kbd>k</kbd> naviguer · <kbd>o</kbd> ouvrir · <kbd>i</kbd> intéressante · <kbd>a</kbd> envoyée ·
-    <kbd>e</kbd> entretien · <kbd>g</kbd> sans réponse · <kbd>r</kbd> refusée · <kbd>x</kbd> écartée · <kbd>n</kbd> nouvelle ·
+    <kbd>e</kbd> entretien · <kbd>g</kbd> sans réponse · <kbd>r</kbd> refusée · <kbd>x</kbd> écartée · <kbd>p</kbd> prospect Gamosgraph · <kbd>n</kbd> nouvelle ·
     <kbd>c</kbd> dossier de candidature (créé aussi par <kbd>i</kbd>)
   </p>
   <p v-if="error" class="error">{{ error }}</p>

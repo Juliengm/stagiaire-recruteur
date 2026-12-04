@@ -9,10 +9,14 @@ ZONES = {"mdg": "Madagascar", "lille": "Lille", "remote": "Télétravail / inter
          "other": "Autres"}
 
 # une seule liste de statuts, pour les offres (user_status) comme pour les candidatures
-Status = Literal["new", "interesting", "applied", "ghosted", "ignored", "rejected", "interview"]
+# prospect : l'offre ne sert pas à postuler mais signale un client possible pour Gamosgraph
+# (fiche dans ~/Development/gamosgraph/prospects/, skill prospect-recherche)
+Status = Literal["new", "interesting", "applied", "ghosted", "ignored", "rejected", "interview",
+                 "prospect"]
 STATUSES: tuple[str, ...] = get_args(Status)
-# candidatures à ne plus relancer : refus, sans réponse définitif, entretien obtenu, écartée
-CLOSED_STATUSES = frozenset({"ghosted", "ignored", "rejected", "interview"})
+# candidatures à ne plus relancer : refus, sans réponse définitif, entretien obtenu, écartée,
+# passée en prospect Gamosgraph
+CLOSED_STATUSES = frozenset({"ghosted", "ignored", "rejected", "interview", "prospect"})
 
 # connecteurs écrits (clés de veille_pipeline.connectors.CONNECTORS, vérifié par un test) :
 # seuls types acceptés pour une source ajoutée depuis l'interface

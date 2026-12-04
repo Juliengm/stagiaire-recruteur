@@ -70,7 +70,8 @@ def test_follow_ups_due_today_or_late_sorted_by_delay():
 
 
 def test_closed_applications_are_not_followed_up():
-    apps = [_app(status=s, organization=s) for s in ("rejected", "ghosted", "interview", "IGNORED")]
+    closed = ("rejected", "ghosted", "interview", "IGNORED", "prospect")
+    apps = [_app(status=s, organization=s) for s in closed]
     assert due_follow_ups(apps, TODAY) == []
     assert len(due_follow_ups([_app(status=None)], TODAY)) == 1
 

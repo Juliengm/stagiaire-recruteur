@@ -222,6 +222,17 @@ def test_rejecting_offer_discards_only_empty_dossier(client: TestClient, session
     assert client.get(f"/drafts/{written['id']}").json()["status"] == "draft"
 
 
+def test_prospect_offer_discards_empty_dossier(client: TestClient, session: Session,
+                                               gmail: FakeGmail) -> None:
+    offer = Offer(title="Data engineer", canonical_url="https://ex.org/5", organization="ESN C")
+    session.add(offer)
+    session.commit()
+    empty = client.post(f"/offers/{offer.id}/draft").json()
+    r = client.patch(f"/offers/{offer.id}/status", json={"status": "prospect"})
+    assert r.status_code == 200 and r.json()["status"] == "prospect"
+    assert client.get(f"/drafts/{empty['id']}").json()["status"] == "discarded"
+
+
 def test_sent_after_edit_in_gmail_is_not_discarded(client: TestClient, session: Session,
                                                    gmail: FakeGmail) -> None:
     draft = _draft(client, session)

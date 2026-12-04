@@ -87,7 +87,8 @@ cd api && uv run pytest -q && uv run ruff check . && uv run mypy src tests
 ```
 
 Interface (Vue 3, `web/`) : trois vues, **Offres** (tri au clavier : `j`/`k`, `o` ouvrir, `i` `a` `e` `g` `r` `x` `n`
-pour le statut, `c` ouvrir le dossier de candidature, créé aussi par `i`), **Candidatures** (tableau éditable, relances en retard en rouge,
+pour le statut, `p` pour passer l'offre en prospect Gamosgraph au lieu d'y postuler, `c` ouvrir le dossier de
+candidature, créé aussi par `i`), **Candidatures** (tableau éditable, relances en retard en rouge,
 import du fichier Excel) et **Sources** (état, activation, « lancer maintenant » qui déclenche le job Dagster par
 son API GraphQL). En développement : `cd web && npm install && npm run dev` (l'API de Docker est jointe par le
 proxy de Vite).

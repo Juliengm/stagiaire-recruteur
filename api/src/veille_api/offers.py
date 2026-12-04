@@ -173,7 +173,8 @@ def set_status(offer_id: int, body: StatusIn,
                                       set_={**values, "updated_at": func.now()})
     row = session.execute(
         stmt.returning(UserStatus.status, UserStatus.note, UserStatus.updated_at)).one()
-    if body.status in {"ignored", "rejected"}:  # offre écartée : son dossier vide n'a plus lieu d'être
+    # offre écartée ou passée en prospect : son dossier de candidature vide n'a plus lieu d'être
+    if body.status in {"ignored", "rejected", "prospect"}:
         for draft in session.scalars(select(ApplicationDraft).where(
                 ApplicationDraft.offer_id == offer_id, ApplicationDraft.status == "draft")):
             if draft_is_empty(draft):
