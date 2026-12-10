@@ -6,6 +6,7 @@ import pytest
 
 from veille_pipeline.digest import (
     DISCORD_LIMIT,
+    deliver,
     due_follow_ups,
     render_digest,
     render_discord,
@@ -95,6 +96,7 @@ def test_discord_limits_to_ten_offers_best_first():
     assert text.count("](<https://x.org/") == 10
     assert "Offre 24" in text and "Offre 14" not in text
     assert "… et 15 autres dans l'e-mail." in text
+    assert "… et 15 autres dans l'interface." in render_discord(offers, TODAY, with_email=False)
 
 
 def test_discord_stays_under_the_2000_character_limit():
@@ -184,3 +186,59 @@ def test_send_email_starttls_and_login_when_credentials(monkeypatch):
     assert _FakeSmtp.calls == [("connect", "smtp.example.org", 587), ("starttls",),
                                ("login", "bot@example.org"),
                                ("send", "bot@example.org", "moi@example.org")]
+
+
+class _Sent:
+    def __init__(self, monkeypatch, discord_error=False):
+        self.email, self.discord, self.warnings = [], [], []
+
+        def fake_discord(url, content):
+            if discord_error:
+                raise httpx.ConnectError("injoignable")
+            self.discord.append(content)
+        monkeypatch.setattr("veille_pipeline.digest.send_email",
+                            lambda *a, **kw: self.email.append(a[2:5]))
+        monkeypatch.setattr("veille_pipeline.digest.send_discord", fake_discord)
+
+
+def test_deliver_discord_only_when_smtp_host_is_empty(monkeypatch):
+    sent = _Sent(monkeypatch)
+    env = {"SMTP_HOST": "", "SMTP_PORT": "", "DISCORD_WEBHOOK_URL": "https://discord/x"}
+    offers = [_offer(canonical_url=f"https://x.org/{i}") for i in range(12)]
+    assert deliver(offers, TODAY, [], env, sent.warnings.append) == "discord"
+    assert sent.email == [] and "autres dans l'interface" in sent.discord[0]
+
+
+def test_deliver_email_then_discord(monkeypatch):
+    sent = _Sent(monkeypatch)
+    env = {"SMTP_HOST": "smtp.example.org", "SMTP_PORT": "587", "DIGEST_TO": "moi@example.org",
+           "DISCORD_WEBHOOK_URL": "https://discord/x"}
+    assert deliver([_offer()], TODAY, [], env, sent.warnings.append) == "email+discord"
+    assert sent.email == [("moi@example.org", "smtp.example.org", 587)]
+
+
+def test_deliver_mailpit_by_default_without_discord(monkeypatch):
+    sent = _Sent(monkeypatch)
+    assert deliver([_offer()], TODAY, [], {"CONTACT_EMAIL": "moi@example.org"},
+                   sent.warnings.append) == "email"
+    assert sent.email == [("moi@example.org", "mailpit", 1025)] and sent.discord == []
+
+
+def test_deliver_discord_failure_is_a_warning_once_email_is_sent(monkeypatch):
+    sent = _Sent(monkeypatch, discord_error=True)
+    env = {"CONTACT_EMAIL": "moi@example.org", "DISCORD_WEBHOOK_URL": "https://discord/x"}
+    assert deliver([_offer()], TODAY, [], env, sent.warnings.append) == "email"
+    assert len(sent.warnings) == 1
+
+
+def test_deliver_discord_failure_raises_when_it_is_the_only_channel(monkeypatch):
+    sent = _Sent(monkeypatch, discord_error=True)
+    with pytest.raises(httpx.HTTPError):
+        deliver([_offer()], TODAY, [], {"SMTP_HOST": "", "DISCORD_WEBHOOK_URL": "https://discord/x"},
+                sent.warnings.append)
+
+
+def test_deliver_without_any_channel_raises(monkeypatch):
+    sent = _Sent(monkeypatch)
+    with pytest.raises(RuntimeError, match="aucun canal"):
+        deliver([_offer()], TODAY, [], {"SMTP_HOST": ""}, sent.warnings.append)

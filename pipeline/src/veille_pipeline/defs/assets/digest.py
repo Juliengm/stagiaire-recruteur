@@ -2,7 +2,6 @@ import os
 from datetime import date
 
 import dagster as dg
-import httpx
 from db.models import Application, Digest, Offer, OfferScore, UserStatus
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -10,14 +9,7 @@ from sqlalchemy.orm import Session
 from veille_pipeline.db import get_engine
 from veille_pipeline.defs.assets.common import SCORING_FILE
 from veille_pipeline.defs.assets.process import offers_scored
-from veille_pipeline.digest import (
-    due_follow_ups,
-    render_digest,
-    render_discord,
-    send_discord,
-    send_email,
-    subject_for,
-)
+from veille_pipeline.digest import deliver, due_follow_ups
 from veille_pipeline.scoring import load_scoring_config
 
 
@@ -53,20 +45,9 @@ def rapport_du_stagiaire(context: dg.AssetExecutionContext) -> dg.MaterializeRes
             for a in session.scalars(select(Application))], today)
         if not offers and not follow_ups:
             return dg.MaterializeResult(metadata={"offres": 0, "relances": 0, "envoyé": False})
-        to = os.environ.get("DIGEST_TO") or os.environ["CONTACT_EMAIL"]
-        interface_url = os.environ.get("INTERFACE_URL") or None
-        send_email(render_digest(offers, today, follow_ups, interface_url), subject_for(len(offers), len(follow_ups)),
-                   to, os.environ.get("SMTP_HOST", "mailpit"), int(os.environ.get("SMTP_PORT", "1025")),
-                   os.environ.get("SMTP_USER") or None, os.environ.get("SMTP_PASSWORD"),
-                   os.environ.get("SMTP_FROM") or None)
-        session.add(Digest(channel="email", offer_ids=[o["id"] for o in offers]))
-        discord_url = os.environ.get("DISCORD_WEBHOOK_URL")
-        if discord_url:  # l'e-mail est parti : un échec Discord ne doit pas annuler l'enregistrement
-            try:
-                send_discord(discord_url, render_discord(offers, today, follow_ups, interface_url))
-            except httpx.HTTPError as exc:
-                context.log.warning(f"envoi Discord échoué : {exc}")
+        channel = deliver(offers, today, follow_ups, dict(os.environ), context.log.warning)
+        session.add(Digest(channel=channel, offer_ids=[o["id"] for o in offers]))
         session.commit()
     return dg.MaterializeResult(metadata={
         "offres": len(offers), "relances": len(follow_ups), "envoyé": True,
-        "discord": bool(discord_url)})
+        "canaux": channel})

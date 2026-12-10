@@ -1,6 +1,7 @@
 """Récapitulatif HTML des nouvelles offres pertinentes (SPEC §3.5)."""
 import smtplib
 from collections import defaultdict
+from collections.abc import Callable
 from datetime import date
 from email.message import EmailMessage
 from typing import Any
@@ -118,7 +119,7 @@ _ZONE_ICON = {"Madagascar": "🇲🇬", "Lille": "📍", "Télétravail / intern
 
 def render_discord(offers: list[dict[str, Any]], today: date,
                    follow_ups: list[dict[str, Any]] | None = None,
-                   interface_url: str | None = None) -> str:
+                   interface_url: str | None = None, with_email: bool = True) -> str:
     """Message Discord compact : 10 offres au plus (les mieux notées), moins de 2 000 caractères."""
     head = [f"**{subject_for(len(offers), len(follow_ups or []))}**"]
     if follow_ups:
@@ -141,7 +142,8 @@ def render_discord(offers: list[dict[str, Any]], today: date,
         lines.append(line)
         kept += 1
     if len(offers) > kept:
-        lines.append(f"… et {len(offers) - kept} autres dans l'e-mail.")
+        where_else = "dans l'e-mail" if with_email else "dans l'interface"
+        lines.append(f"… et {len(offers) - kept} autres {where_else}.")
     return "\n".join([*lines, *footer])
 
 
@@ -149,3 +151,33 @@ def send_discord(webhook_url: str, content: str) -> None:
     """Poste le message via un webhook de salon (réponse 204)."""
     httpx.post(webhook_url, json={"content": content, "allowed_mentions": {"parse": []}},
                timeout=15).raise_for_status()
+
+
+def deliver(offers: list[dict[str, Any]], today: date, follow_ups: list[dict[str, Any]],
+            env: dict[str, str], warn: Callable[[str], None]) -> str:
+    """Envoie le rapport par e-mail (si SMTP_HOST n'est pas vide) et sur Discord (si un webhook est
+    donné). Rend les canaux réussis (« email+discord »…) ; lève une erreur si aucun n'a abouti, pour
+    que les offres ne soient pas marquées comme envoyées."""
+    smtp_host = env.get("SMTP_HOST", "mailpit")  # absente : Mailpit de dev ; vide : pas d'e-mail
+    discord_url = env.get("DISCORD_WEBHOOK_URL")
+    if not smtp_host and not discord_url:
+        raise RuntimeError("aucun canal de rapport : ni SMTP_HOST ni DISCORD_WEBHOOK_URL")
+    interface_url = env.get("INTERFACE_URL") or None
+    sent = []
+    if smtp_host:
+        send_email(render_digest(offers, today, follow_ups, interface_url),
+                   subject_for(len(offers), len(follow_ups)),
+                   env.get("DIGEST_TO") or env["CONTACT_EMAIL"], smtp_host,
+                   int(env.get("SMTP_PORT") or "1025"), env.get("SMTP_USER") or None,
+                   env.get("SMTP_PASSWORD"), env.get("SMTP_FROM") or None)
+        sent.append("email")
+    if discord_url:
+        try:
+            send_discord(discord_url, render_discord(offers, today, follow_ups, interface_url,
+                                                     with_email=bool(smtp_host)))
+            sent.append("discord")
+        except httpx.HTTPError as exc:
+            if not sent:  # seul canal : l'échec doit faire échouer le run
+                raise
+            warn(f"envoi Discord échoué : {exc}")  # l'e-mail est parti : on enregistre quand même
+    return "+".join(sent)

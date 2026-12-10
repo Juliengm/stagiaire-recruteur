@@ -58,8 +58,9 @@ scp -r credentials cv <vps>:~/stagiaire-recruteur/
 - `CANDIDATURES_FROM` : adresse d'expédition des brouillons de candidature, celle du jeton Gmail
   (l'API refuse de déposer un brouillon si elles diffèrent) ;
 - `SCHEDULES_RUNNING=true` (sinon Dagster laisse les planifications arrêtées) ;
-- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `DIGEST_TO` (pas de Mailpit
-  en prod) ; `DISCORD_WEBHOOK_URL` si besoin ;
+- le rapport part sur l'un des deux canaux au moins : `DISCORD_WEBHOOK_URL`, et/ou l'e-mail
+  (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `DIGEST_TO` ; pas de Mailpit
+  en prod). `SMTP_HOST=` vide : pas d'e-mail, Discord seul. Sans aucun canal, le run échoue ;
 - les clés des sources (`RELIEFWEB_APPNAME`…), `CONTACT_EMAIL`.
 
 Le jeton Gmail se crée sur le poste (`scripts/gmail_auth.py` ouvre le navigateur), puis se copie
