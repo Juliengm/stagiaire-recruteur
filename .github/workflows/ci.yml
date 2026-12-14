@@ -1,7 +1,22 @@
 name: ci
-on: [push, pull_request]
+# À la demande (08/12/2026 : les minutes Actions sont comptées). Avant : chaque
+# push sur n'importe quelle branche, plus une seconde fois pour la PR.
+# - Une pull request la lance quand elle passe « Ready for review » ; un brouillon
+#   (draft) ne coûte rien.
+# - À la main : onglet Actions > ci > « Run workflow ».
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+  workflow_dispatch:
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   test:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

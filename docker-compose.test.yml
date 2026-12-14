@@ -1,0 +1,52 @@
+# Base de test légère : un Postgres (pgvector) jetable, tenu en mémoire vive,
+# pour les tests de l'API.
+#
+# Séparée de la pile de dev : son propre projet compose (veille-test), sa propre
+# base. Ne lit jamais .env et ne touche jamais la base de dev. Les tests tournent
+# avec uv, comme d'habitude ; seule l'URL de la base change. (Les tests de
+# pipeline/ n'ont pas besoin de base.)
+#
+# Usage (depuis la racine) :
+#   docker compose -f docker-compose.test.yml up -d --wait
+#   cd api && VEILLE_TEST_DB_URL=postgresql+psycopg://veille:veille_test@127.0.0.1:15462/veille_test \
+#     uv run pytest -q
+#   docker compose -f docker-compose.test.yml down        # libérer la RAM
+#
+# conftest.py crée l'extension vector et le schéma lui-même. fsync coupé :
+# rapide, perdu au `down` ou à un plantage — acceptable pour une base de test,
+# JAMAIS ailleurs.
+#
+# Plafond (ici ou dans le shell) : TEST_PG_MEM (2g par défaut).
+
+name: veille-test
+
+services:
+
+  test-postgres:
+    # Même image que docker-compose.yml.
+    image: pgvector/pgvector:pg16
+    command: >
+      postgres
+      -c fsync=off
+      -c synchronous_commit=off
+      -c full_page_writes=off
+      -c wal_level=minimal
+      -c max_wal_senders=0
+      -c shared_buffers=256MB
+    environment:
+      POSTGRES_USER: veille
+      POSTGRES_PASSWORD: veille_test
+      # Le conftest refuse toute base dont le nom ne finit pas par _test.
+      POSTGRES_DB: veille_test
+    ports:
+      # 5433 est la base de dev ; 15462 celle-ci.
+      - "127.0.0.1:15462:5432"
+    tmpfs:
+      - /var/lib/postgresql/data:size=1g
+    shm_size: 256m
+    mem_limit: ${TEST_PG_MEM:-2g}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U veille -d veille_test"]
+      interval: 2s
+      timeout: 5s
+      retries: 30

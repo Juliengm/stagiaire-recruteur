@@ -86,6 +86,17 @@ Tests de l'API : ils utilisent la base `veille_test` du Postgres de Docker, publ
 cd api && uv run pytest -q && uv run ruff check . && uv run mypy src tests
 ```
 
+Plus léger pour la machine : une base de test jetable en mémoire vive (`docker-compose.test.yml`, port 15462) :
+
+```bash
+docker compose -f docker-compose.test.yml up -d --wait
+cd api && VEILLE_TEST_DB_URL=postgresql+psycopg://veille:veille_test@127.0.0.1:15462/veille_test uv run pytest -q
+docker compose -f docker-compose.test.yml down
+```
+
+La CI (`.github/workflows/ci.yml`) ne tourne plus à chaque push : PR prête pour relecture, ou à la main
+(onglet Actions > ci > « Run workflow »).
+
 Interface (Vue 3, `web/`) : trois vues, **Offres** (tri au clavier : `j`/`k`, `o` ouvrir, `i` `a` `e` `g` `r` `x` `n`
 pour le statut, `p` pour passer l'offre en prospect Gamosgraph au lieu d'y postuler, `c` ouvrir le dossier de
 candidature, créé aussi par `i`), **Candidatures** (tableau éditable, relances en retard en rouge,
