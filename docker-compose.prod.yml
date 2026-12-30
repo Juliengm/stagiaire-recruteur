@@ -23,7 +23,7 @@ services:
 
   web:
     mem_limit: 128m
-    ports: ["${HTTP_PORT:-80}:80", "${HTTPS_PORT:-443}:443"]
+    # aucun port publié : le proxy commun (projet `edge`) tient 80/443 et relaie vers stagiaire-web
     environment:
       DOMAIN: ${DOMAIN:?DOMAIN manquant dans .env}
       NGINX_ENVSUBST_FILTER: ^DOMAIN$
@@ -39,7 +39,9 @@ services:
       # hôtes virtuels d'autres services du VPS (ex. Invoice Ninja de Gamosgraph), inclus en fin
       # de default.conf ; dossier vide par défaut. Voir docs/deploiement.md §8.
       - ${EXTRA_SITES_DIR:-./web/prod/extra-sites}:/etc/nginx/extra-sites:ro
-    networks: [default, edge]
+    networks:
+      default: {}
+      edge: {aliases: [stagiaire-web]}
 
   # renouvelle les certificats (le premier s'obtient à la main, voir docs/deploiement.md)
   certbot:
@@ -67,7 +69,7 @@ services:
 
 networks:
   # réseau partagé avec les autres services relayés par ce nginx ; à créer une fois sur le VPS :
-  # docker network create edge
+  # docker network create --subnet 172.30.0.0/24 edge
   edge:
     external: true
 
