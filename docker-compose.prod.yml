@@ -54,13 +54,13 @@ services:
       certbot renew --webroot -w /var/www/certbot --quiet;
       sleep 12h & wait $${!}; done'
 
-  # pg_dump quotidien de la base veille (rotation 14 jours) ; copie hors du VPS : voir docs/deploiement.md
+  # pg_dump quotidien de la base veille (rotation 7 jours) ; copie hors du VPS : voir docs/deploiement.md
   backup:
     image: pgvector/pgvector:pg16
     mem_limit: 256m
     restart: unless-stopped
     env_file: .env
-    environment: {BACKUP_KEEP_DAYS: "14"}
+    environment: {BACKUP_KEEP_DAYS: "7"}
     volumes:
       - ${BACKUP_DIR:-./backups}:/backups
       - ./docker/backup.sh:/backup.sh:ro

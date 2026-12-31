@@ -12,6 +12,6 @@ while :; do
         rm -f "$out.tmp"
         echo "sauvegarde échouée" >&2
     fi
-    find /backups -name 'veille-*.dump' -mtime +"${BACKUP_KEEP_DAYS:-14}" -delete
+    find /backups -name 'veille-*.dump' -mtime +"${BACKUP_KEEP_DAYS:-7}" -delete
     sleep 86400
 done

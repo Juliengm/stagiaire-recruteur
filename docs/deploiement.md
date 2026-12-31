@@ -113,12 +113,8 @@ les 6 h.
 ## 6. Sauvegardes
 
 Le service `backup` fait un `pg_dump` quotidien de la base `veille` dans `./backups/`
-(14 jours de rotation). La sauvegarde de l'hébergeur ne garde que 24 h : il faut **une copie hors du VPS**,
-par exemple depuis le poste :
-
-```bash
-rsync -av <vps>:~/stagiaire-recruteur/backups/ ~/Sauvegardes/stagiaire-recruteur/
-```
+(7 jours de rotation). Une copie part chaque jour vers Dropbox, chiffrée, gardée 7 jours aussi
+(`~/scripts/sauvegarde-stagiaire.sh` sur le serveur, versionné dans le dépôt `assistant`).
 
 Restauration (dans une base vide, ex. après réinstallation) :
 
