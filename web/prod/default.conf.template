@@ -50,6 +50,13 @@ server {
     set $api_upstream api;
     set $dagster_upstream dagster-webserver;
 
+    # sonde externe (supervision), sans mot de passe : ne répond que « ready » ou 503
+    location = /health {
+        auth_basic off;
+        access_log off;
+        proxy_pass http://$api_upstream:8000;
+    }
+
     location /api/ {
         rewrite ^/api/(.*)$ /$1 break;  # avec une variable, proxy_pass ne retire pas le préfixe
         proxy_pass http://$api_upstream:8000;

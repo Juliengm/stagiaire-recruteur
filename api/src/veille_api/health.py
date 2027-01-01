@@ -4,9 +4,10 @@ from typing import Annotated
 
 from db.models import Source
 from db.rules import FAILURES_ALERT, SILENT_AFTER_RUNS
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import select, text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from veille_api.db import get_session
@@ -25,6 +26,16 @@ class SourceHealthOut(BaseModel):
     consecutive_empty_runs: int
     failing: bool
     silent: bool
+
+
+@router.get("/health")
+def health(session: Annotated[Session, Depends(get_session)]) -> dict[str, str]:
+    """Sonde externe, servie sans mot de passe par nginx : 503 si la base est injoignable."""
+    try:
+        session.execute(text("SELECT 1"))
+    except SQLAlchemyError:
+        raise HTTPException(503, "unavailable") from None
+    return {"status": "ready"}
 
 
 @router.get("/health/sources")

@@ -2,7 +2,10 @@ from datetime import UTC, date, datetime, timedelta
 
 from db.models import Application, Offer, OfferScore, Source, UserStatus
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
+
+from veille_api.db import get_session
 
 
 def _offer(session: Session, title: str, score: float | None = None, **kw: object) -> Offer:
@@ -90,6 +93,17 @@ def test_set_status_errors(client: TestClient, session: Session) -> None:
     ids = _seed(session)
     assert client.patch("/offers/999999/status", json={"status": "applied"}).status_code == 404
     assert client.patch(f"/offers/{ids['mdg']}/status", json={"status": "maybe"}).status_code == 422
+
+
+def test_health(client: TestClient) -> None:
+    r = client.get("/health")
+    assert r.status_code == 200 and r.json() == {"status": "ready"}
+
+
+def test_health_database_down(client: TestClient) -> None:
+    down = Session(create_engine("postgresql+psycopg://x:x@127.0.0.1:1/x"))
+    client.app.dependency_overrides[get_session] = lambda: down  # type: ignore[attr-defined]
+    assert client.get("/health").status_code == 503
 
 
 def test_health_sources(client: TestClient, session: Session) -> None:
